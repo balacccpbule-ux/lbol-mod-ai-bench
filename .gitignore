@@ -1,0 +1,28 @@
+# Build outputs & caches
+bin/
+obj/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dotnet/Directory.Build.props
+
+# Local config, runtime copies & ephemeral secrets
+config.json
+runs/
+runtime/
+*endpoint*.json
+DRAIN_STOP_NEW.flag
+.env
+.env.*
+*.log
+
+# Compiled binaries & game/model assets (never commit)
+*.dll
+*.exe
+*.pdb
+*.gguf
+*.bin
+*.sav
+*.so
+*.dylib

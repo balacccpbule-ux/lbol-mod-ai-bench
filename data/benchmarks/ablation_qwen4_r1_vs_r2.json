@@ -1,0 +1,49 @@
+{
+  "description": "Action-level ablation between Qwen4-35B-A3B-Q8_0 Round 1 (think=off, raw heuristic scores) and Round 2 (reasoning_effort=high, MTP, stripped heuristic scores, disciplined prompt).",
+  "metrics": {
+    "a1_f1_f4_garbage_spellcard_dumps": {
+      "r1_off": 22,
+      "r2_high": 0,
+      "r2_justified_overflow_or_elite": 3
+    },
+    "kgi01_to_03_mis_deletions": {
+      "r1_off": 1,
+      "r2_high": 0
+    },
+    "heuristic_top_score_agreement_pct": {
+      "r1_off": 70.9,
+      "r2_high": 39.9
+    },
+    "sanyue_elite_record": {
+      "r1_off_deaths": 7,
+      "r2_high_seen": 6,
+      "r2_high_wins": 4,
+      "r2_high_deaths": 2
+    },
+    "boot_nre_rate": {
+      "r1_off": "4/16 (25.0%)",
+      "r2_high": "0/6 (0.0%)"
+    },
+    "min_free_ram_gb": {
+      "r1_off": 0.45,
+      "r2_high": 5.7
+    },
+    "fallback_rate_pct": {
+      "r1_off": 0.0,
+      "r2_high": 0.0
+    },
+    "truncation_retry_rate_pct": {
+      "r1_off": 0.0,
+      "r2_high": 29.2
+    },
+    "avg_reasoning_chars": {
+      "r1_off": 0.0,
+      "r2_high": 2874.7
+    },
+    "median_latency_s": {
+      "r1_off": 4.543,
+      "r2_high": 39.338
+    }
+  },
+  "note": "Action-level Spellcard counts exclude mentions such as 'do not spend spellcard' in free-text reasons."
+}

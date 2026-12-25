@@ -1,0 +1,16 @@
+{
+  "steamGameDir": "C:/Path/To/SteamLibrary/steamapps/common/LBoL",
+  "workshopBepInExDir": "C:/Path/To/SteamLibrary/steamapps/workshop/content/1140150/3483706823/BepInEx",
+  "workshopBepInExCoreSubdir": "core_5_4_23_4",
+  "workshopSideloaderDir": "C:/Path/To/SteamLibrary/steamapps/workshop/content/1140150/3572815053",
+  "modBuildDir": "C:/Path/To/YourMod/build",
+  "modDllName": "YourMod.dll",
+  "expectedModSha256": "",
+  "smokePluginDll": "C:/Path/To/YourMod/Tests/RuntimeSmoke/bin/Release/netstandard2.1/RuntimeSmoke.dll",
+  "modPluginFolderName": "YourModLocal",
+  "runtimeRoot": "C:/Path/To/lbol-bench-runtime",
+  "runsRoot": "C:/Path/To/lbol-bench-runs",
+  "targetFps": 30,
+  "defaultLocale": "ZhHans",
+  "visualDialogCommands": []
+}

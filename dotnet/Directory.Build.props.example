@@ -1,0 +1,8 @@
+<Project>
+  <!-- Copy to dotnet/Directory.Build.props (gitignored) and point to your local LBoL / BepInEx install.
+       Alternatively pass -p:LbolGameDir="..." -p:LbolBepInExDir="..." to dotnet build. -->
+  <PropertyGroup>
+    <LbolGameDir>C:\Path\To\SteamLibrary\steamapps\common\LBoL</LbolGameDir>
+    <LbolBepInExDir>C:\Path\To\SteamLibrary\steamapps\workshop\content\1140150\3483706823\BepInEx\core_5_4_23_4</LbolBepInExDir>
+  </PropertyGroup>
+</Project>

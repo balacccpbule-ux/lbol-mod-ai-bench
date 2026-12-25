@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>LbolIsolationGuard</AssemblyName>
+    <RootNamespace>LbolIsolationGuard</RootNamespace>
+    <Nullable>disable</Nullable>
+    <OutputType>Library</OutputType>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>

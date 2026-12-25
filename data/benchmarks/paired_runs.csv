@@ -1,0 +1,17 @@
+seed,kit,careful_status,careful_floor,ppo_r2_status,ppo_r2_floor,dory_r2_status,dory_r2_floor,helium_tier,helium_status,helium_floor,qwen4_r1_off_valid,qwen4_r1_off_floor,qwen4_r1_off_elites,qwen4_r1_off_killer,qwen4_r2_high_valid,qwen4_r2_high_floor,qwen4_r2_high_elites,qwen4_r2_high_killer,qwen4_r2_avg_rchars,qwen4_r2_retries
+270000,A,Failure,46,Failure,51,Failure,51,Medium,NormalEnd,48,False,,,,True,9,2,Aya,2675.7,43
+270000,B,Failure,16,Failure,16,Failure,14,Medium,Failure,16,False,,,,True,14,1,Sanyue,3313.2,36
+270001,A,Failure,16,Failure,16,Failure,16,Medium,TrueEnd,51,True,16,1,,True,9,2,Aya,3079.0,25
+270001,B,Failure,16,Failure,16,Failure,14,XHigh,TrueEnd,51,True,9,1,,True,16,1,Cirno,2599.9,46
+270002,A,Failure,43,Failure,48,Failure,48,XHigh,Failure,48,True,14,2,,True,16,2,Koishi,2687.1,56
+270002,B,Failure,14,Failure,16,Failure,16,XHigh,Failure,16,True,16,2,,True,9,1,Sanyue,3047.7,17
+270003,A,Failure,16,Failure,48,Failure,32,Medium,NormalEnd,48,True,4,1,,,,,,,
+270003,B,Failure,11,Failure,16,Failure,16,Medium,Failure,16,False,,,,,,,,,
+270004,A,Failure,16,Failure,35,Failure,44,XHigh,Failure,51,True,14,1,,,,,,,
+270004,B,Failure,16,Failure,12,Failure,16,XHigh,Failure,51,True,14,1,,,,,,,
+270005,A,Failure,16,Failure,32,Failure,16,XHigh,TrueEnd,51,True,7,1,,,,,,,
+270005,B,Failure,14,Failure,16,Failure,16,XHigh,TrueEnd,51,True,14,1,,,,,,,
+270006,A,Failure,16,Failure,16,Failure,41,XHigh,TrueEnd,51,True,4,1,,,,,,,
+270006,B,Failure,14,Failure,14,Failure,14,XHigh,Failure,18,True,4,1,,,,,,,
+270007,A,Failure,16,Failure,16,Failure,16,XHigh,Failure,36,True,16,1,,,,,,,
+270007,B,Failure,16,Failure,16,Failure,16,XHigh,paused,46,False,,,,,,,,,

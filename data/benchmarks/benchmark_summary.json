@@ -1,0 +1,186 @@
+{
+  "target_mod_version": "v1.0.2 (reference benchmark)",
+  "difficulty": "Lunatic-127",
+  "game_version": "LBoL 1.8.1.11075",
+  "seed_range": "270000..270007 (kits A & B)",
+  "configs": {
+    "qwen4_r1_think_off": {
+      "hardware": "NVIDIA A100-SXM4-80GB",
+      "backend": "llama.cpp b13710 (CUDA 12.8)",
+      "model": "Qwen4-35B-A3B-Q8_0",
+      "reasoning_effort": "off",
+      "concurrency": 8,
+      "total_runs": 16,
+      "valid_runs": 12,
+      "boot_errors": 4,
+      "wins": 0,
+      "avg_floor_n12": 11.0,
+      "paired_n12": {
+        "careful": 17.75,
+        "ppo_r2": 23.75,
+        "dory_r2": 24.08,
+        "helium": 43.58
+      },
+      "requests": 1055,
+      "valid_json_first": 1055,
+      "fallbacks": 0,
+      "p50_s": 4.543,
+      "p95_s": 6.552,
+      "elapsed_sec": 851.02,
+      "heuristic_agree_pct": 70.9,
+      "telemetry": {
+        "samples": 85,
+        "max_alive": 8,
+        "peak_total_ws_mb": 16625.7,
+        "min_free_ram_gb": 0.45,
+        "max_inflight_llm": 8
+      }
+    },
+    "qwen4_r2_high_mtp": {
+      "hardware": "NVIDIA A100-SXM4-80GB",
+      "backend": "llama.cpp b13710 + MTP Q8_0 (draft-mtp n_max=3)",
+      "model": "Qwen4-35B-A3B-Q8_0",
+      "reasoning_effort": "high (max_tokens=3072)",
+      "concurrency": 5,
+      "total_runs": 6,
+      "valid_runs": 6,
+      "boot_errors": 0,
+      "wins": 0,
+      "avg_floor_n6": 12.17,
+      "paired_n6": {
+        "careful": 25.17,
+        "ppo_r2": 27.17,
+        "dory_r2": 26.5,
+        "helium": 38.33
+      },
+      "q4_r1_overlap_n4": {
+        "n": 4,
+        "ids": [
+          "Q4T_270001_A",
+          "Q4T_270001_B",
+          "Q4T_270002_A",
+          "Q4T_270002_B"
+        ],
+        "q4t_avg_floor": 12.5,
+        "q4_r1_avg_floor": 13.75,
+        "q4t_avg_elites": 1.5,
+        "q4_r1_avg_elites": 1.5
+      },
+      "kit_stats": {
+        "A": {
+          "valid": 3,
+          "wins": 0,
+          "avg_floor": 11.33,
+          "avg_elites": 2.0,
+          "avg_battles": 5.67,
+          "q4_r1_paired": 15.0,
+          "careful_paired": 35.0,
+          "ppo_r2_paired": 38.33,
+          "dory_r2_paired": 38.33,
+          "helium_paired": 49.0
+        },
+        "B": {
+          "valid": 3,
+          "wins": 0,
+          "avg_floor": 13.0,
+          "avg_elites": 1.0,
+          "avg_battles": 6.0,
+          "q4_r1_paired": 12.5,
+          "careful_paired": 15.33,
+          "ppo_r2_paired": 16.0,
+          "dory_r2_paired": 14.67,
+          "helium_paired": 27.67
+        }
+      },
+      "decisions": {
+        "total": 764,
+        "first_ok": 541,
+        "retry_ok": 223,
+        "retry_non_think": 7,
+        "fallback": 0,
+        "eff_dist": {
+          "high": 541,
+          "low": 216,
+          "off": 7
+        },
+        "avg_rchars": 2874.7,
+        "prompt_tokens": 1345506,
+        "completion_tokens": 1504749
+      },
+      "death_enemies": {
+        "Aya": 2,
+        "Sanyue": 2,
+        "Cirno": 1,
+        "Koishi": 1
+      },
+      "sanyue_record": {
+        "seen": 6,
+        "wins": 4,
+        "deaths": 2
+      },
+      "heuristic_agree_pct": 39.9,
+      "p50_s": 39.338,
+      "p95_s": 91.805,
+      "elapsed_sec": 7596.18,
+      "telemetry": {
+        "samples": 755,
+        "max_alive": 5,
+        "peak_total_ws_mb": 10140.7,
+        "min_free_ram_gb": 5.7,
+        "max_inflight_llm": 5
+      }
+    }
+  },
+  "colab_cu_ledger": {
+    "total_estimated_cu": 43.1566,
+    "rate_cu_per_hr_baseline": 11.77,
+    "sessions": [
+      {
+        "session": "2026-12-25-s1-debug-fa-flag",
+        "gpu": "NVIDIA A100-SXM4-40GB",
+        "model": "Qwen4-35B-A3B-Q4_K_M",
+        "backend": "llama.cpp (source build)",
+        "elapsed_min_est": 18.0,
+        "rate_cu_per_hr_est": 11.77,
+        "estimated_cu": 3.531,
+        "stop_reason": "llama-server --fa flag error -> auto runtime.unassign()",
+        "notes": "Initial setup debug; unassign worked cleanly."
+      },
+      {
+        "session": "2026-12-25-s2-q8-smoke-and-pipe-hang",
+        "gpu": "NVIDIA A100-SXM4-80GB",
+        "model": "Qwen4-35B-A3B-Q8_0",
+        "backend": "llama.cpp (prebuilt b13710)",
+        "elapsed_min_est": 39.0,
+        "rate_cu_per_hr_est": 11.77,
+        "estimated_cu": 7.6505,
+        "stop_reason": "20-min idle watchdog -> auto runtime.unassign() (HTTP 530 / Error 1033)",
+        "notes": "8-way smoke PASSED 8/8 (p50=5.36s, p95=5.89s, 85.36 tok/s clean). Full wave stalled due to local subprocess.PIPE inheritance bug in qwen4_swarm_driver.py (now fixed & verified)."
+      },
+      {
+        "session": "2026-12-25-s3-qwen4-q8-16run-wave",
+        "gpu": "NVIDIA A100-SXM4-80GB",
+        "model": "Qwen4-35B-A3B-Q8_0",
+        "backend": "llama.cpp (prebuilt b13710)",
+        "elapsed_min_est": 26.0,
+        "rate_cu_per_hr_est": 11.77,
+        "estimated_cu": 5.1003,
+        "requests": 1080,
+        "stop_reason": "control_shutdown (HTTP 200) -> auto runtime.unassign()",
+        "notes": "Full 16-run maxed-out wave (8 concurrent LBoL.exe). 1055/1055 1st-try valid JSON, 0 fallbacks, p50=4.543s, p95=6.552s."
+      },
+      {
+        "session": "2026-12-25-s4-qwen4-q8-high-6run-drained",
+        "gpu": "NVIDIA A100-SXM4-80GB",
+        "model": "Qwen4-35B-A3B-Q8_0 (+ MTP Q8_0 draft)",
+        "backend": "llama.cpp (prebuilt b13710, -np 5 -c 40960)",
+        "elapsed_min_est": 137.0,
+        "rate_cu_per_hr_est": 11.77,
+        "estimated_cu": 26.8748,
+        "requests": 775,
+        "stop_reason": "drain_complete_control_shutdown (HTTP 200) -> auto runtime.unassign()",
+        "notes": "6 complete paired runs (270000..270002 A/B), 0 crashes, 0 boot errors, 0 fallbacks, 757/764 deep thinking (2,176,135 chars), p50=39.338s, p95=91.805s."
+      }
+    ]
+  }
+}

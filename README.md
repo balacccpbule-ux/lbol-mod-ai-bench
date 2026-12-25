@@ -1,0 +1,136 @@
+# LBoL Mod AI Playtest Bench
+
+**面向《东方光耀夜》（Touhou: Lost Branch of Legend）Mod 社区的开源自动化隔离测试、RL/LLM 群玩评测与平衡调试工作流。**
+
+An open-source, zero-contamination playtest & balance-debugging workbench for **LBoL** character/card mods — combining Native-IO headless multi-instance isolation, a simple `.ask`/`.answer` decision protocol, Masked PPO reinforcement learning, OpenAI-compatible LLM swarm drivers (local or Colab GPU), card balance mining, and **real empirical benchmark data across 7 configurations**.
+
+---
+
+## 核心亮点
+
+- **零污染隔离多开**：通过 `Mono.Cecil` 对独立副本的 `LBoL.Core.dll` / `LBoL.Presentation.dll` 注入存档重定向与 `PlayerPrefs` 写入静音，配合 `SwarmCpuCap` BepInEx 插件锁死 `-nosound` + `AudioListener.volume = 0f` + 30 FPS。绝不碰玩家的 Steam 安装、真实存档与注册表（运行前后 SHA-256 校验 `0 changes`）。
+- **极简文件 IPC 协议（`.ask` / `.answer`）**：任何脚本、规则引擎、RL 策略、本地大模型或云端 Agent 只需读写制表符分隔的文本文件即可接管真实 Unity 游戏对局（支持 `desk_replay.py` 确定性快进续跑）。
+- **全栈可复用工具链**：
+  - C# 隔离补丁与限帧静音插件（`dotnet/`）
+  - PowerShell 编排与安全排空门禁 `DRAIN_STOP_NEW.flag`（`scripts/`）
+  - 通用 OpenAI 兼容 LLM 群玩驱动（剥离误导性 `评分=`、原生 `reasoning_effort`、防管道继承挂起、3 级重试、启动 NRE 自动重试、`ctypes` 零开销内存采样）
+  - Masked PPO 强化学习引擎（支持本地多核 CPU / 本地 CUDA GPU / Colab 云端 GPU，`python/rl_ppo/`）
+  - 单卡抓取率、胜率增量、死亡热点与行动级符卡/删牌审计工具（`audit_runs.py`、`balance_miner.py`）
+- **真金白银跑出来的 7 配置实测数据结论**：包含完整参数、逐种子 CSV、R1→R2 消融实验、Colab 算力账本以及「为什么开满 `high` 深度思考的 35B 开源模型还是没打过规则引擎」的深度复盘。
+
+---
+
+## 整体架构
+
+```mermaid
+flowchart LR
+    subgraph Host["本地测试机 (Windows)"]
+        Steam["Steam 原版 LBoL (只读)"] -->|"Setup 副本拷贝 (无软链)"| RT["隔离运行时\n(IsolationPatcher)"]
+        RT -->|"Mono.Cecil IO 重定向\n+ SwarmCpuCap 静音限帧"| W1["Headless Worker #1\n(-batchmode -nosound)"]
+        RT --> W2["Headless Worker #2..N"]
+        W1 <-->|"desk/*.ask ↔ *.answer"| DRV["决策驱动层\n(规则 / PPO / OpenAI LLM / Agent)"]
+        W2 <--> DRV
+        DRV --> AUDIT["审计 & 平衡挖掘\naudit_runs.py / balance_miner.py"]
+        SNAP["host_snapshot.py\n存档+注册表 SHA-256 门禁"] -.->|"0 changes 校验"| W1
+    end
+    subgraph Cloud["可选云端 GPU (Google Colab)"]
+        DRV <-->|"Bearer 鉴权 + CF Tunnel"| LLM["vLLM FP8 / llama.cpp + MTP\n(20min 空闲自动 unassign)"]
+    end
+```
+
+---
+
+## 实测基准总览（Lunatic-127 · 同种子配对）
+
+在同一个 Mod 版本（`v1.0.2`，`LBoL 1.8.1.11075`，Lunatic-127，种子 `270000..270007` × A/B 双机体）上的真实无头对局对比：
+
+| 配置 | 口径 | 胜局 | 平均总层 | A 机 / B 机 | 单步延迟 `p50` | 关键结论 |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| `Careful` 规则基线 | `n=12` 配对 | `0/12` | `17.75` | `19.86 / 14.80` | `< 0.05s` | 零成本稳定，绝不犯低级暴毙 |
+| `Pure PPO R2`（规则底座 + RL 残差） | `n=12` 配对 | `0/12` | `23.75` | `30.14 / 14.80` | `< 0.05s` | 极高性价比基础压测底座 |
+| `Dory-Fused R2`（4B 离线蒸馏 + PPO） | `n=12` 配对 | `0/12` | `24.08` | `30.43 / 15.20` | `< 0.05s` | 与 Pure PPO 基本持平 |
+| **`Gemini Helium`**（优先 `XHigh`） | `n=12` 配对 | **`7/12`**（含快照） | **`43.58`** | **`48.00 / 37.40`** | `6~7s` | **唯一稳定打穿三幕与真结局** |
+| `Qwen4-35B-A3B-Q8_0` R1 (`think=off`) | `12/16` 有效 | `0/12` | `11.00` | `10.71 / 11.40` | `4.54s` | `70.9%` 盲从 `评分=`，一幕乱交 22 次符卡 |
+| `Qwen4-35B-A3B-Q8_0` R2 (`high` + MTP) | `6/6` 完整配对 | `0/6` | `12.17` | `11.33 / 13.00` | `39.34s` | **0 乱交符卡、0 误删牌、三月精 4W/2L**，但死于教条拒交符卡与双精英路线短视 |
+
+> 注：同 `n=6` 配对（`270000..270002` A/B）中，`Q4T` 为 `12.17` 层，`Careful` `25.17`、`Pure PPO R2` `27.17`、`Dory-Fused R2` `26.50`、`Gemini Helium` `38.33`。详见 [docs/benchmarks/full-comparison-report.md](docs/benchmarks/full-comparison-report.md)。
+
+### 推荐的社区三层测试工作流
+
+| 层级 | 目标 | 推荐方案 | 成本与速度 |
+| :--- | :--- | :--- | :--- |
+| **Tier 1 · 大规模回归 & 基础平衡** | 几百局筛崩坏牌、查空引用、测初始曲线 | 本地隔离多开 + 规则/`Masked PPO` | **0 云端费用**，分钟级百局 |
+| **Tier 2 · 上限验证 & 真结局实玩** | 验证高难构筑上限、机制联动与路线手感 | 强推理 + **连续整局记忆**前沿 Agent | 稳定打穿 Act 3 & TrueEnd |
+| **Tier 3 · 开源 LLM 混合降本** | 让云端开源大模型参与测 Mod 又不暴毙 | **LLM 只做宏观选路/抓牌/商店/事件** + 战斗交给规则/PPO | 比全接管快 **10×**、省 **90%** 额度 |
+
+---
+
+## 快速开始（Quickstart）
+
+1. **前置依赖**：Windows 10/11、正版 Steam《东方光耀夜》、`.NET 10 SDK`（编译 `IsolationPatcher`）、Python 3.11+（`pip install -r python/requirements.txt`）。
+2. **复制配置**：将 `config.example.json` 复制为 `config.json`（已被 `.gitignore` 忽略），填入本机 Steam LBoL、BepInEx、目标 Mod DLL 与独立输出目录路径（**建议使用纯英文 ASCII 路径**）。
+3. **编译隔离组件**（只需传入本机只读引用路径）：
+   ```powershell
+   dotnet build dotnet/IsolationPatcher -c Release -p:LbolGameDir="<LBoLDir>" -p:LbolBepInExDir="<BepInExCoreDir>"
+   dotnet build dotnet/SwarmCpuCap -c Release -p:LbolGameDir="<LBoLDir>" -p:LbolBepInExDir="<BepInExCoreDir>"
+   ```
+4. **构建隔离运行时**（绝不修改 Steam 目录）：
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup_isolated_runtime.ps1 -ConfigPath config.json
+   ```
+5. **开跑前拍主机快照**：
+   ```powershell
+   python python/host_snapshot.py --save runs/host_before.json --profile-txt "<LBoLDir>/Profile.txt"
+   ```
+6. **启动群玩（任选后端）**：
+   - 本地规则/外部 Agent 逐帧接入：参见 [docs/desk-protocol.md](docs/desk-protocol.md)
+   - OpenAI 兼容 LLM（本地 Ollama / llama.cpp / vLLM 或 Colab 隧道）：
+     ```powershell
+     python python/openai_swarm_driver.py --config-path config.json --runs-root "<RunsRoot>" --url "http://127.0.0.1:8080" --model "your-model" --reasoning-effort adaptive --max-concurrency 5
+     ```
+7. **审计、挖卡与主机清洁校验**：
+   ```powershell
+   python python/audit_runs.py --runs-root "<RunsRoot>" --prefix LLM --out-json runs/audit.json
+   python python/balance_miner.py --runs-root "<RunsRoot>" --prefixes LLM_ --out-json runs/balance.json
+   python python/host_snapshot.py --verify runs/host_before.json --profile-txt "<LBoLDir>/Profile.txt"
+   ```
+
+---
+
+## 目录结构
+
+```text
+lbol-mod-ai-bench/
+├── config.example.json               # 本机路径配置模板
+├── dotnet/
+│   ├── LbolIsolationGuard/           # 路径边界、防逃逸与反软链守卫库
+│   ├── IsolationPatcher/             # Mono.Cecil Native-IO 隔离与 PlayerPrefs 静音器
+│   └── SwarmCpuCap/                  # BepInEx 静音、30 FPS 限帧与启动守卫插件
+├── scripts/
+│   ├── setup_isolated_runtime.ps1    # 一键构建零污染隔离运行时
+│   ├── launch_worker.ps1             # 单 Worker 静音无头启动（含 DRAIN 排空门禁）
+│   └── swarm_supervisor.ps1          # 多 Worker 启动与内存遥测监督器
+├── python/
+│   ├── desk_step.py                  # .ask / .answer 单步读写桥
+│   ├── desk_replay.py                # 确定性断点快进重放器
+│   ├── host_snapshot.py              # 存档 + Profile + 注册表 SHA-256 校验
+│   ├── openai_swarm_driver.py        # 通用 OpenAI 兼容多并发驱动（思考/重试/熔断）
+│   ├── audit_runs.py                 # 胜率/均层/死因/行动级符卡与删牌审计
+│   ├── balance_miner.py              # 单卡抓取率、胜率增量与幕间存活漏斗挖掘
+│   ├── rl_ppo/                       # 通用 Masked PPO 引擎（CPU / CUDA / Colab）
+│   └── cloud/                        # Colab GPU 一键服务端 + Jupyter Notebook
+├── data/benchmarks/                  # 脱敏后的 7 配置实测 JSON / CSV / 消融数据
+├── docs/
+│   ├── architecture.md               # 四层隔离架构详解
+│   ├── desk-protocol.md              # .ask / .answer 协议规范（Mod 作者接入指南）
+│   ├── workflow-playbook.md          # 三层测试工作流与 6 条踩坑实录
+│   ├── rl-and-gpu-workflow.md        # Masked PPO 与本地/云端 GPU 省钱流程
+│   └── benchmarks/                   # 完整对比报告、参数账本与 35B 复盘
+└── tests/test_suite.py               # 离线自检 + 隐私/零二进制门禁
+```
+
+## 安全与开源声明
+
+- 本仓库**不包含任何游戏本体文件、Mod DLL、玩家存档、模型权重或密钥**；请勿向任何公开分支提交 `config.json`、`*endpoint*.json`、`*.dll`、`*.sav` 或真实账号凭据。
+- 本仓库仅供 Mod 作者进行本地测试与技术交流使用，请遵守《东方光耀夜》原作及社区 Mod 的发布许可。
+- 代码与文档以 **MIT License** 开源（Copyright © 2026 Afires）。
