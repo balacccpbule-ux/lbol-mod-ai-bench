@@ -1,0 +1,2 @@
+step,act,floor,menu,turn,hp,max_hp,power,money,observation_sha256,ordered_options_sha256,count,pick,suggested,source,action,options
+1,1,0,dialog,,70,70,70,80,05ec375fea8374a4bb09c8aad3a11d5994b822ad0bb137f7da5d2af99e437d96,c6a1301a5e5b17ff9e613867c5c98a2317664a342fc0768bf59451fce648b75b,4,3,0,model,dialog,dialog|dialog|dialog|dialog

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Unity.InputSystem"><HintPath>$(LbolGameDir)\LBoL_Data\Managed\Unity.InputSystem.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.TextMeshPro"><HintPath>$(LbolGameDir)\LBoL_Data\Managed\Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="DOTween"><HintPath>$(LbolGameDir)\LBoL_Data\Managed\DOTween.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="spine-csharp"><HintPath>$(LbolGameDir)\LBoL_Data\Managed\spine-csharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="spine-unity"><HintPath>$(LbolGameDir)\LBoL_Data\Managed\spine-unity.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(LbolBepInExDir)\0Harmony.dll</HintPath><Private>false</Private></Reference>
+
+
+
+    <Reference Include="YamlDotNet"><HintPath>$(LbolGameDir)\LBoL_Data\Managed\YamlDotNet.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="YarnSpinner"><HintPath>$(LbolGameDir)\LBoL_Data\Managed\YarnSpinner.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Google.Protobuf"><HintPath>$(LbolGameDir)\LBoL_Data\Managed\Google.Protobuf.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.Addressables"><HintPath>$(LbolGameDir)\LBoL_Data\Managed\Unity.Addressables.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.ResourceManager"><HintPath>$(LbolGameDir)\LBoL_Data\Managed\Unity.ResourceManager.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepInEx"><HintPath>$(LbolBepInExDir)\BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <GameReference Include="$(LbolGameDir)\LBoL_Data\Managed\LBoL.*.dll;$(LbolGameDir)\LBoL_Data\Managed\UnityEngine*.dll;$(LbolGameDir)\LBoL_Data\Managed\UniTask.dll;$(LbolGameDir)\LBoL_Data\Managed\Untitled.ConfigDataBuilder.Base.dll" />
+    <Reference Include="@(GameReference)"><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

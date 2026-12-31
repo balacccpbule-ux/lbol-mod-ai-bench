@@ -1,6 +1,6 @@
 # `.ask` / `.answer` 决策协议规范（Mod 作者接入指南）
 
-本框架通过极简的**文件系统原子交换协议**将「Unity 游戏引擎」与「AI / 规则 / Agent 决策器」彻底解耦。任何 LBoL Mod 只要在自己的 BepInEx Smoke 测试插件里按此格式写出 `.ask` 并轮询 `.answer`，就能直接复用本仓库的全部 Python 驱动、断点重放、审计与平衡挖掘工具。
+[内置游戏端插件](../dotnet/NativeAdventure/AtTable.cs)已经实现下列协议。先用 [play.ps1](native-adventure.md) 发现角色，再加 `-Driver Desk` 让外部程序接管。选择 Rules 时直接在进程内执行规则动作，PPO 则自带答票程序。自备插件可以沿用下列格式。
 
 ---
 
@@ -10,6 +10,7 @@
 
 ```text
 <RunsRoot>/<WorkerId>/
+├── bench-manifest.json           # 内置桥使用的角色、难度、插件和游戏副本散列
 ├── process.json                  # launch_worker.ps1 写入：pid、seed、kit、startedUtc
 ├── unity.log                     # Unity 无头日志
 ├── llm_decisions.jsonl           # 驱动写入的每步决策/延迟/思考字符日志

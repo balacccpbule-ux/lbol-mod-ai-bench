@@ -1,5 +1,7 @@
 # 强化学习（Masked PPO）与本地 / 云端 GPU 调用指南
 
+**真实游戏训练**请使用[角色发现与原生对局](native-adventure.md)。下方四动作示例只验证通用训练引擎。
+
 本仓库 `python/rl_ppo/` 内置了与具体 Mod 完全解耦的 **离散动作掩码 PPO Actor-Critic 引擎**（`numpy` 多核 CPU + `torch-gpu` CUDA + `colab-pack` 单文件打包），适用于快速模拟战斗或三幕 Roguelike 整局数值平衡。
 
 ---

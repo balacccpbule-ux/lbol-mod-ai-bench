@@ -1,5 +1,7 @@
 """Minimal Masked PPO adapter example for an LBoL-like turn-based combat simulator.
 
+For actual game runs use scripts/play.ps1 -Driver PPO with python/native_ppo.py.
+
 Plug into python/rl_ppo (run from python/):
     python -m rl_ppo.cli run --adapter rl_ppo/example_adapter.py --out ../runs/example.json
 """

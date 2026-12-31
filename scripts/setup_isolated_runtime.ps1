@@ -22,7 +22,7 @@ if ($rtFull.StartsWith($steamFull, [StringComparison]::OrdinalIgnoreCase) -or $r
 
 function Invoke-RoboCopy([string]$Src, [string]$Dst, [string[]]$Extra = @()) {
     New-Item -ItemType Directory -Path $Dst -Force | Out-Null
-    $argsList = @($Src, $Dst, '/E', '/R:1', '/W:1', '/MT:8', '/NFL', '/NDL', '/NJH', '/NJS', '/NP') + $Extra
+    $argsList = @($Src, $Dst, '/E', '/R:1', '/W:1', '/MT:8', '/XJ', '/NFL', '/NDL', '/NJH', '/NJS', '/NP') + $Extra
     & robocopy @argsList | Out-Null
     if ($LASTEXITCODE -ge 8) {
         throw "robocopy failed ($LASTEXITCODE): $Src -> $Dst"
@@ -80,7 +80,13 @@ $bootLines = [IO.File]::ReadAllLines($bootSrc) | Where-Object { $_ -notmatch '^\
 
 # Refresh bepinex_template cleanly
 $bepTpl = Join-Path $rtFull 'bepinex_template'
-if (Test-Path -LiteralPath $bepTpl) { Remove-Item -LiteralPath $bepTpl -Recurse -Force }
+if (Test-Path -LiteralPath $bepTpl) {
+    if ((Get-Item -LiteralPath $bepTpl -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        throw "Refused linked BepInEx template"
+    }
+    # Keep previous copies intact. A changed profile must never inherit old plugins.
+    Rename-Item -LiteralPath $bepTpl -NewName ("previous-template-" + [guid]::NewGuid().ToString("N"))
+}
 New-Item -ItemType Directory -Path (Join-Path $bepTpl 'plugins') -Force | Out-Null
 
 $coreSub = if ($cfg.workshopBepInExCoreSubdir) { $cfg.workshopBepInExCoreSubdir } else { 'core' }
@@ -90,31 +96,54 @@ Invoke-RoboCopy $wsCore (Join-Path $bepTpl 'core')
 $wsCfg = Join-Path $cfg.workshopBepInExDir 'config'
 if (Test-Path -LiteralPath $wsCfg) { Invoke-RoboCopy $wsCfg (Join-Path $bepTpl 'config') }
 
-if ($cfg.workshopSideloaderDir -and (Test-Path -LiteralPath $cfg.workshopSideloaderDir)) {
+$extra = @($cfg.modDirectories | Where-Object { $_ })
+$withMods = $cfg.modBuildDir -or $cfg.modDllName -or $extra.Count
+if ($withMods -and $cfg.workshopSideloaderDir -and (Test-Path -LiteralPath $cfg.workshopSideloaderDir)) {
     Invoke-RoboCopy $cfg.workshopSideloaderDir (Join-Path $bepTpl 'plugins\EntitySideloader')
 }
 
-$modDll = Join-Path $cfg.modBuildDir $cfg.modDllName
-if (!(Test-Path -LiteralPath $modDll)) { throw "Target mod DLL not found: $modDll" }
-$actualModSha = (Get-FileHash -LiteralPath $modDll -Algorithm SHA256).Hash.ToLowerInvariant()
-if ($cfg.expectedModSha256 -and ($actualModSha -ne $cfg.expectedModSha256.ToLowerInvariant())) {
-    throw "Mod DLL SHA-256 mismatch: $actualModSha (expected $($cfg.expectedModSha256))"
+# With no external smoke DLL, build and install the in-repo native game bridge.
+$external = ![string]::IsNullOrWhiteSpace($cfg.smokePluginDll)
+$actualModSha = 'vanilla'
+if ($cfg.modBuildDir -or $cfg.modDllName) {
+    if (!$cfg.modBuildDir -or !$cfg.modDllName) { throw "Missing modBuildDir or modDllName" }
+    $modDll = Join-Path $cfg.modBuildDir $cfg.modDllName
+    if (!(Test-Path -LiteralPath $modDll -PathType Leaf)) { throw "Target mod DLL not found: $modDll" }
+    $actualModSha = (Get-FileHash -LiteralPath $modDll -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($cfg.expectedModSha256 -and ($actualModSha -ne $cfg.expectedModSha256.ToLowerInvariant())) {
+        throw "Mod DLL SHA-256 mismatch: $actualModSha (expected $($cfg.expectedModSha256))"
+    }
+    $pluginFolder = if ($cfg.modPluginFolderName) { $cfg.modPluginFolderName } else { 'TargetModLocal' }
+    if ($pluginFolder -notmatch '^[A-Za-z0-9_-]+$') { throw "Invalid plugin folder" }
+    Invoke-RoboCopy $cfg.modBuildDir (Join-Path $bepTpl "plugins\$pluginFolder")
 }
-$pluginFolder = if ($cfg.modPluginFolderName) { $cfg.modPluginFolderName } else { 'TargetModLocal' }
-Invoke-RoboCopy $cfg.modBuildDir (Join-Path $bepTpl "plugins\$pluginFolder")
 
-if ($cfg.smokePluginDll -and (Test-Path -LiteralPath $cfg.smokePluginDll)) {
-    $smokeDst = Join-Path $bepTpl 'plugins\BenchSmoke'
-    New-Item -ItemType Directory -Path $smokeDst -Force | Out-Null
-    Copy-Item -LiteralPath $cfg.smokePluginDll -Destination (Join-Path $smokeDst (Split-Path $cfg.smokePluginDll -Leaf)) -Force
+# Explicit, trusted plugin packages only. Roots may contain asset bundles and dependencies.
+$index = 0
+foreach ($dir in $extra) {
+    $sourceDir = (Get-Item -LiteralPath $dir -ErrorAction Stop).FullName
+    if (!(Test-Path -LiteralPath $sourceDir -PathType Container) -or
+        $rtFull.StartsWith($sourceDir, [StringComparison]::OrdinalIgnoreCase) -or
+        $sourceDir.StartsWith($rtFull, [StringComparison]::OrdinalIgnoreCase) -or
+        !(Get-ChildItem -LiteralPath $sourceDir -File -Filter '*.dll' -Recurse | Select-Object -First 1)) {
+        throw "Expected an independent plugin directory containing DLLs: $sourceDir"
+    }
+    $index++
+    Invoke-RoboCopy $sourceDir (Join-Path $bepTpl "plugins\Package$index")
 }
 
+$probeDll = if ($external) { $cfg.smokePluginDll } else {
+    Join-Path $repoRoot 'dotnet\NativeAdventure\bin\Release\netstandard2.1\NativeAdventure.dll'
+}
 $capDll = Join-Path $repoRoot 'dotnet\SwarmCpuCap\bin\Release\netstandard2.1\SwarmCpuCap.dll'
-if (Test-Path -LiteralPath $capDll) {
-    $capDst = Join-Path $bepTpl 'plugins\SwarmCpuCap'
-    New-Item -ItemType Directory -Path $capDst -Force | Out-Null
-    Copy-Item -LiteralPath $capDll -Destination (Join-Path $capDst 'SwarmCpuCap.dll') -Force
+foreach ($source in @($probeDll, $capDll)) {
+    if (!(Test-Path -LiteralPath $source -PathType Leaf)) { throw "Build the missing plugin first: $source" }
 }
+$smokeDst = Join-Path $bepTpl 'plugins\BenchSmoke'
+$capDst = Join-Path $bepTpl 'plugins\SwarmCpuCap'
+New-Item -ItemType Directory -Path $smokeDst, $capDst -Force | Out-Null
+Copy-Item -LiteralPath $probeDll -Destination $smokeDst -Force
+Copy-Item -LiteralPath $capDll -Destination $capDst -Force
 
 Write-Output "SETUP_OK: $rtFull"
 Write-Output "  mod_sha256=$actualModSha"

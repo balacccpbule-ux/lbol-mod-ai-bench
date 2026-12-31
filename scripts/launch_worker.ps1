@@ -4,6 +4,9 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Kit,
     [string]$Mode = 'coach',
     [int]$Fights = 999,
+    [string]$PlayerId = '',
+    [scriptblock]$BeforeStart,
+    [ValidateSet('Desk', 'Rules', 'List')][string]$Controller = 'Desk',
     [double]$MinFreeRamGB = 3.0,
     [string]$ConfigPath = (Join-Path (Split-Path $PSScriptRoot -Parent) 'config.json'),
     [string]$RuntimeRoot = '',
@@ -29,6 +32,31 @@ if (Test-Path -LiteralPath $drainFlag) {
 }
 
 $rtFull = [IO.Path]::GetFullPath($RuntimeRoot).TrimEnd('\', '/')
+$native = $cfg -and !$cfg.smokePluginDll
+if ($native) {
+    if (!$PlayerId) { $PlayerId = $cfg.playerId }
+    if ($Controller -ne 'List' -and ([string]::IsNullOrWhiteSpace($PlayerId) -or $PlayerId -match '[\x00-\x1f]')) {
+        throw "Supply a player ID from -ListPlayers"
+    }
+    $profileTag = $cfg.probeProfile
+    if (!$profileTag -or $profileTag -in 'Auto','Vanilla') {
+        $profileTag = switch -CaseSensitive ($PlayerId) {
+            'TianziPlayer' { 'Tianzi' }
+            'PlayerYoumu' { 'Youmu' }
+            'KijinSeijaMod' { 'Seija' }
+            'TenkyuChimataMod' { 'Chimata' }
+            default { 'Generic' }
+        }
+    }
+    if ($Kit -cnotin 'A','B' -or $Seed -lt 0 -or $Mode -ne 'coach' -or $Fights -ne 999) {
+        throw "NativeAdventure uses one complete coach run. Use A/B, a nonnegative seed and Fights=999."
+    }
+    foreach ($file in @('BenchSmoke\NativeAdventure.dll','SwarmCpuCap\SwarmCpuCap.dll')) {
+        if (!(Test-Path -LiteralPath (Join-Path $rtFull "bepinex_template\plugins\$file") -PathType Leaf)) {
+            throw "Missing $file. Re-run setup_isolated_runtime.ps1."
+        }
+    }
+}
 $exePath = Join-Path $rtFull 'LBoL.exe'
 
 # 1. Verify patched runtime integrity hashes
@@ -78,6 +106,34 @@ Copy-Item -LiteralPath (Join-Path $rtFull 'boot.config.multi') -Destination (Joi
 Copy-Item -LiteralPath (Join-Path $rtFull 'sys.sav.template') -Destination (Join-Path $saveDir 'sys.sav') -Force
 [IO.File]::WriteAllText((Join-Path $runDir 'plan.txt'), "$Seed $Kit`n", [Text.UTF8Encoding]::new($false))
 
+# Bind the policy checkpoint to the actual game copy, plugins and launch rules.
+if ($native) {
+    $artifacts = [ordered]@{}
+    foreach ($relative in @('LBoL.exe', 'UnityPlayer.dll', 'LBoL_Data\Managed\LBoL.Base.dll',
+                             'LBoL_Data\Managed\LBoL.Core.dll', 'LBoL_Data\Managed\LBoL.Presentation.dll',
+                             'LBoL_Data\Managed\LbolIsolationGuard.dll','sys.sav.template')) {
+        $fp = Join-Path $rtFull $relative
+        $artifacts[$relative] = (Get-FileHash -LiteralPath $fp -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+    foreach ($file in (Get-ChildItem -LiteralPath $bepDst -Recurse -File -Filter '*.dll' | Sort-Object FullName)) {
+        $relative = $file.FullName.Substring($workerDir.Length + 1)
+        $artifacts[$relative] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+    $recipe = [ordered]@{
+        format = 1
+        difficulty = 'Lunatic-127'
+        playerId = $PlayerId
+        profile = $profileTag
+        locale = $cfg.defaultLocale
+        visualCommands = @($cfg.visualDialogCommands)
+        gameVersion = (Get-Item -LiteralPath $exePath).VersionInfo.ProductVersion
+        artifacts = $artifacts
+    }
+    [IO.File]::WriteAllText((Join-Path $workerDir 'bench-manifest.json'), ($recipe | ConvertTo-Json -Depth 5), [Text.UTF8Encoding]::new($false))
+}
+
+if ($BeforeStart) { & $BeforeStart $workerDir }
+
 # 5. Launch headless, muted, BelowNormal isolated LBoL.exe
 $unityLog = Join-Path $workerDir 'unity.log'
 $preloader = Join-Path $bepDst 'core\BepInEx.Preloader.dll'
@@ -95,6 +151,7 @@ $psi.Arguments = $argStr
 $psi.WorkingDirectory = $rtFull
 $psi.UseShellExecute = $false
 $psi.CreateNoWindow = $true
+$psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
 $psi.Environment['LBOL_BENCH_APPROVED_ROOT'] = $swarmRoot
 $psi.Environment['LBOL_BENCH_ISOLATED'] = '1'
 $psi.Environment['LBOL_BENCH_OUTPUT'] = $outDir
@@ -102,6 +159,15 @@ $psi.Environment['LBOL_BENCH_SAVE_ROOT'] = $saveDir
 $psi.Environment['LBOL_BENCH_FPS'] = if ($cfg -and $cfg.targetFps) { [string]$cfg.targetFps } else { '30' }
 if ($cfg -and $cfg.visualDialogCommands -and $cfg.visualDialogCommands.Count -gt 0) {
     $psi.Environment['LBOL_BENCH_VISUAL_CMDS'] = ($cfg.visualDialogCommands -join ',')
+}
+if ($native) {
+    $psi.Environment['LBOL_BENCH_PLAYER_ID'] = $PlayerId
+    $psi.Environment['LBOL_BENCH_PROFILE'] = $profileTag
+    $psi.Environment['LBOL_BENCH_CONTROLLER'] = $Controller
+    $psi.Environment['LBOL_BENCH_HARNESS_TYPE'] = 'MoonTests.HuntAdventure'
+    $psi.Environment['LBOL_BENCH_MOD_ID'] = 'LbolBench'
+    $psi.Environment['LBOL_BENCH_MOD_VER'] = '1.0.0'
+    $psi.Environment['KG_COACH_WAIT_SECONDS'] = '600'
 }
 # Legacy env var aliases for backward compatibility with existing smoke plugins
 $psi.Environment['KG_SWARM_ISOLATED'] = '1'
@@ -137,6 +203,8 @@ $rec = [ordered]@{
     processStartUtc = $startUtc
     seed = $Seed
     kit = $Kit
+    playerId = $PlayerId
+    controller = $Controller
     mode = $Mode
     fights = $Fights
     exePath = $exePath

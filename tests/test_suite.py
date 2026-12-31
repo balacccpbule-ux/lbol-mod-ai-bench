@@ -146,6 +146,8 @@ def main() -> int:
     check_unit_tests()
     subprocess.run([sys.executable, str(REPO_ROOT / "tests" / "test_astra.py")], check=True)
     print("ASTRA_L7_CHECKS_OK")
+    subprocess.run([sys.executable, str(REPO_ROOT / "tests" / "test_native.py")], check=True)
+    print("NATIVE_ARCHIVE_AND_PPO_OK")
     check_rl_ppo()
     check_privacy_and_binaries()
     print("ALL_CHECKS_PASSED")

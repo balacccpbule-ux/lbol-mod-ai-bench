@@ -26,3 +26,6 @@ DRAIN_STOP_NEW.flag
 *.sav
 *.so
 *.dylib
+*.npz
+*.ask
+*.answer

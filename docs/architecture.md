@@ -25,6 +25,10 @@
 - 在 `LateUpdate()` 持续锁死 `AudioListener.volume = 0f`、`QualitySettings.vSyncCount = 0`、`Application.targetFrameRate = 30`（可用 `LBOL_BENCH_FPS` 调整）。
 - 可通过 `LBOL_BENCH_VISUAL_CMDS` 按需把 Mod 自定义演出命令加入无头白名单。
 
+### 游戏内的冒险流程
+
+[NativeAdventure](../dotnet/NativeAdventure/) 在主菜单就绪后读取已注册的玩家配置，输出 `players.tsv`。列角色模式在这里结束。对局模式按内部 ID、机体和种子创建原生 `GameRunController`。地图、事件、商店、出牌和支付经过同一个适配器，规则驱动在进程内选择，PPO 和其他程序通过文件协议应答。事件与战斗结算仍由游戏完成。见[运行指南](native-adventure.md)。
+
 ## Layer 3 · 主机编排与零改动核验（`scripts/` + `python/host_snapshot.py`）
 
 - `launch_worker.ps1` 每次启动前依次检查：`DRAIN_STOP_NEW.flag` 排空门禁 → 补丁清单 SHA-256 校验 → 拒绝与玩家 Steam 版 `LBoL.exe` 并发 → 物理空闲内存门槛（`MinFreeRamGB`）。

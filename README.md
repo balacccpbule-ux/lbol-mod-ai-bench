@@ -6,6 +6,37 @@ An open-source, isolated playtest & balance-debugging workbench for **LBoL** cha
 
 ---
 
+## 从自己的游戏里选角色
+
+**新入口会加载本机游戏，列出已注册角色，再用所选机体跑一局。** 游戏负责冒险、战斗和结算。默认使用规则策略，无需模型服务。也可以使用 PPO 或外部模型接管相同的菜单。
+
+1. 准备 Windows、PowerShell 7、.NET 10 SDK、Python 3.11+、正版游戏和 BepInEx。复制 [config.example.json](config.example.json) 为 `config.json`，填写游戏、BepInEx、隔离副本和对局输出路径。原版可保留模组目录为空。使用模组时把角色和依赖目录加入 `modDirectories`。
+2. 关闭游戏，在仓库根目录运行下方命令。首次运行会编译插件并准备隔离副本。用第一条命令列出的 ID 替换示例角色。
+
+```powershell
+pwsh -File scripts/play.ps1 -ListPlayers
+pwsh -File scripts/play.ps1 -PlayerId Reimu -Kit A -Seed 270000
+pwsh -File scripts/play.ps1 -PlayerId Marisa -Kit B -Seed 270001 -Driver PPO
+```
+
+PPO 需要先运行 `python -m pip install -r python/requirements.txt`。`example_adapter.py` 是四动作离线示例。原生流程使用 [NativeAdventure](dotnet/NativeAdventure/) 与 [native_ppo.py](python/native_ppo.py)。已在灵梦、魔理沙、咲夜、早苗、妖梦和影狼上实测到原生结算。有独立 UI、特殊结算或专属交互的模组可能还需要适配。
+
+[完整接入步骤与排错](docs/native-adventure.md) · [文件协议](docs/desk-protocol.md) · [运行脚本](scripts/play.ps1)
+
+## 实测档案 · GPT、Qwen、Neon 与 Helium
+
+[全部启动和逐局成绩](data/benchmarks/native-l7/README.md) · [逐战 CSV](data/benchmarks/native-l7/battles.csv) · [逐步菜单](data/benchmarks/native-l7/steps/) · [离线核验](python/native_archive.py)
+
+**97 次启动，76 局计分，1,123 场正式战斗，30,767 个正式菜单步骤。** 记录包括 Qwen4-35B 两轮、Qwen3.5-27B、Gemini Helium、Gemini Neon、GPT-6.3 Astra Max 的影狼与六模组实测，以及 615743 换种子复测。区分真结局、普通结局、战败、中断、恢复前缀和技术偏差。档案与下方专题有重叠，汇总时只计一次。
+
+```bash
+python python/native_archive.py
+python python/native_archive.py --run N11R_270001_A
+python python/native_archive.py --run K9FourSeija_270000_B --step 204
+```
+
+---
+
 ## 最新实测 · 2026-12-31 · L7 九精英
 
 **GPT-6.3 Astra Max 在六模组 24 局中有 9 局进入终战，4 局通关。** 西米版天子、鬼人正邪各通关 2 局。此前单独测试的今泉影狼 1.0.12 四局均通关。每个模组测试两颗种子 × A/B 两套机体，须打赢指定的九场精英战、对应角色的终战并取得 `TrueEnd`。
@@ -86,52 +117,25 @@ flowchart LR
 
 ---
 
-## 快速开始（Quickstart）
-
-1. **前置依赖**：Windows 10/11、正版 Steam《东方光耀夜》、`.NET 10 SDK`（编译 `IsolationPatcher`）、Python 3.11+（`pip install -r python/requirements.txt`）。
-2. **复制配置**：将 `config.example.json` 复制为 `config.json`（已被 `.gitignore` 忽略），填入本机 Steam LBoL、BepInEx、目标 Mod DLL 与独立输出目录路径（**建议使用纯英文 ASCII 路径**）。
-3. **编译隔离组件**（只需传入本机只读引用路径）：
-   ```powershell
-   dotnet build dotnet/IsolationPatcher -c Release -p:LbolGameDir="<LBoLDir>" -p:LbolBepInExDir="<BepInExCoreDir>"
-   dotnet build dotnet/SwarmCpuCap -c Release -p:LbolGameDir="<LBoLDir>" -p:LbolBepInExDir="<BepInExCoreDir>"
-   ```
-4. **构建隔离运行时**（绝不修改 Steam 目录）：
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup_isolated_runtime.ps1 -ConfigPath config.json
-   ```
-5. **开跑前拍主机快照**：
-   ```powershell
-   python python/host_snapshot.py --save runs/host_before.json --profile-txt "<LBoLDir>/Profile.txt"
-   ```
-6. **启动群玩（任选后端）**：
-   - 本地规则/外部 Agent 逐帧接入：参见 [docs/desk-protocol.md](docs/desk-protocol.md)
-   - OpenAI 兼容 LLM（本地 Ollama / llama.cpp / vLLM 或 Colab 隧道）：
-     ```powershell
-     python python/openai_swarm_driver.py --config-path config.json --runs-root "<RunsRoot>" --url "http://127.0.0.1:8080" --model "your-model" --reasoning-effort adaptive --max-concurrency 5
-     ```
-7. **审计、挖卡与主机清洁校验**：
-   ```powershell
-   python python/audit_runs.py --runs-root "<RunsRoot>" --prefix LLM --out-json runs/audit.json
-   python python/balance_miner.py --runs-root "<RunsRoot>" --prefixes LLM_ --out-json runs/balance.json
-   python python/host_snapshot.py --verify runs/host_before.json --profile-txt "<LBoLDir>/Profile.txt"
-   ```
-
----
-
 ## 目录结构
 
 ```text
 lbol-mod-ai-bench/
 ├── config.example.json               # 本机路径配置模板
 ├── dotnet/
+│   ├── NativeAdventure/              # 原生角色发现、组牌、事件、战斗、菜单与终局
 │   ├── LbolIsolationGuard/           # 路径边界、防逃逸与反软链守卫库
 │   ├── IsolationPatcher/             # Mono.Cecil Native-IO 隔离与 PlayerPrefs 静音器
 │   └── SwarmCpuCap/                  # BepInEx 静音、30 FPS 限帧与启动守卫插件
 ├── scripts/
+│   ├── play.ps1                      # 选角色后运行 Rules、PPO 或 Desk
+│   ├── build_native.ps1              # 从本地游戏引用编译原生桥
 │   ├── setup_isolated_runtime.ps1    # 一键构建零污染隔离运行时
 │   ├── launch_worker.ps1             # 单 Worker 静音无头启动（含 DRAIN 排空门禁）
 │   └── swarm_supervisor.ps1          # 多 Worker 启动与内存遥测监督器
 ├── python/
+│   ├── native_archive.py             # 实战归档与逐步选择核验
+│   ├── native_ppo.py                 # 原生菜单 PPO、续训和评估
 │   ├── desk_step.py                  # .ask / .answer 单步读写桥
 │   ├── desk_replay.py                # 确定性断点快进重放器
 │   ├── host_snapshot.py              # 存档 + Profile + 注册表 SHA-256 校验

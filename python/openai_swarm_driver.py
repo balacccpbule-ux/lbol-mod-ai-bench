@@ -465,13 +465,15 @@ def launch_worker(args: argparse.Namespace, worker_id: str, seed: int, kit: str)
     launch_log = runs_root / f"_launch_{worker_id}.log"
     launch_log.unlink(missing_ok=True)
     cmd = [
-        "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
+        "pwsh", "-NoProfile", "-NonInteractive",
         "-File", str(args.launch_script),
         "-WorkerId", worker_id, "-Seed", str(seed), "-Kit", kit,
         "-Mode", "coach", "-Fights", "999",
         "-MinFreeRamGB", f"{args.min_free_ram_gb:.1f}",
         "-RunsRoot", str(runs_root),
     ]
+    if args.player_id:
+        cmd += ["-PlayerId", args.player_id]
     if args.config_path:
         cmd += ["-ConfigPath", str(args.config_path)]
     # Redirect to regular file (NOT PIPE) so child LBoL.exe cannot inherit pipe handles and hang subprocess.run
@@ -673,6 +675,7 @@ def main() -> int:
     ap.add_argument("--keep-heuristic-scores", action="store_true")
     ap.add_argument("--prefix", default="LLM")
     ap.add_argument("--seeds", default="270000,270001,270002")
+    ap.add_argument("--player-id", help="Player ID from scripts/play.ps1 -ListPlayers")
     ap.add_argument("--kits", default="A,B")
     ap.add_argument("--max-concurrency", type=int, default=5)
     ap.add_argument("--min-free-ram-gb", type=float, default=3.5)
