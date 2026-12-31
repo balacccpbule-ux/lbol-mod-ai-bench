@@ -2,13 +2,34 @@
 
 **面向《东方光耀夜》（Touhou: Lost Branch of Legend）Mod 社区的开源自动化隔离测试、RL/LLM 群玩评测与平衡调试工作流。**
 
-An open-source, zero-contamination playtest & balance-debugging workbench for **LBoL** character/card mods — combining Native-IO headless multi-instance isolation, a simple `.ask`/`.answer` decision protocol, Masked PPO reinforcement learning, OpenAI-compatible LLM swarm drivers (local or Colab GPU), card balance mining, and **real empirical benchmark data across 7 configurations**.
+An open-source, isolated playtest & balance-debugging workbench for **LBoL** character/card mods — combining Native-IO headless multi-instance isolation, a simple `.ask`/`.answer` decision protocol, Masked PPO reinforcement learning, OpenAI-compatible LLM swarm drivers (local or Colab GPU), card balance mining, and a **seven-configuration comparison** and a separate [28-run, 483-battle L7 study](docs/benchmarks/astra-20261231.md).
+
+---
+
+## 最新实测 · 2026-12-31 · L7 九精英
+
+**GPT-6.3 Astra Max 在六模组 24 局中有 9 局进入终战，4 局通关。** 西米版天子、鬼人正邪各通关 2 局。此前单独测试的今泉影狼 1.0.12 四局均通关。每个模组测试两颗种子 × A/B 两套机体，须打赢指定的九场精英战、对应角色的终战并取得 `TrueEnd`。
+
+| 批次 | 达标 | 战斗胜场 / 总场 | 精英胜场 | 玩家操作回合 |
+|---|---:|---:|---:|---:|
+| 今泉影狼 1.0.12 | 4/4 | 111/111 | 36 | 239 |
+| 早苗、妖梦、两版天子、正邪、千亦 | 4/24 | 352/372 | 118 | 1,628 |
+
+[逐局成绩、败局与技术分支复盘](docs/benchmarks/astra-20261231.md) · [28 局 CSV](data/benchmarks/astra-20261231/runs.csv) · [483 战 CSV](data/benchmarks/astra-20261231/battles.csv) · [校验脚本](python/astra_report.py)
+
+千亦两条误入普通商店的分支在结算前已排除。正式四局遇到商店均直接离开，未覆盖赌场。每机体仅两局，结果适合定位失败和机制差异。早期七配置评测另用一组版本和种子，两个批次分开解读。
+
+仅复算这批数据时，在仓库根目录用 Python 3.11+ 运行以下命令即可，无需安装游戏或第三方库。
+
+```bash
+python python/astra_report.py
+```
 
 ---
 
 ## 核心亮点
 
-- **零污染隔离多开**：通过 `Mono.Cecil` 对独立副本的 `LBoL.Core.dll` / `LBoL.Presentation.dll` 注入存档重定向与 `PlayerPrefs` 写入静音，配合 `SwarmCpuCap` BepInEx 插件锁死 `-nosound` + `AudioListener.volume = 0f` + 30 FPS。绝不碰玩家的 Steam 安装、真实存档与注册表（运行前后 SHA-256 校验 `0 changes`）。
+- **隔离多开与运行前后核验**：通过 `Mono.Cecil` 对独立副本的 `LBoL.Core.dll` / `LBoL.Presentation.dll` 注入存档重定向与 `PlayerPrefs` 写入静音，配合 `SwarmCpuCap` BepInEx 插件锁死 `-nosound` + `AudioListener.volume = 0f` + 30 FPS。运行前后对比玩家文件与配置。Unity 可能更新会话记录，本轮按快照恢复后核验差异为零。
 - **极简文件 IPC 协议（`.ask` / `.answer`）**：任何脚本、规则引擎、RL 策略、本地大模型或云端 Agent 只需读写制表符分隔的文本文件即可接管真实 Unity 游戏对局（支持 `desk_replay.py` 确定性快进续跑）。
 - **全栈可复用工具链**：
   - C# 隔离补丁与限帧静音插件（`dotnet/`）
@@ -40,7 +61,7 @@ flowchart LR
 
 ---
 
-## 实测基准总览（Lunatic-127 · 同种子配对）
+## 早期七配置评测（Lunatic-127 · 同种子配对）
 
 在同一个 Mod 版本（`v1.0.2`，`LBoL 1.8.1.11075`，Lunatic-127，种子 `270000..270007` × A/B 双机体）上的真实无头对局对比：
 
@@ -49,7 +70,7 @@ flowchart LR
 | `Careful` 规则基线 | `n=12` 配对 | `0/12` | `17.75` | `19.86 / 14.80` | `< 0.05s` | 零成本稳定，绝不犯低级暴毙 |
 | `Pure PPO R2`（规则底座 + RL 残差） | `n=12` 配对 | `0/12` | `23.75` | `30.14 / 14.80` | `< 0.05s` | 极高性价比基础压测底座 |
 | `Dory-Fused R2`（4B 离线蒸馏 + PPO） | `n=12` 配对 | `0/12` | `24.08` | `30.43 / 15.20` | `< 0.05s` | 与 Pure PPO 基本持平 |
-| **`Gemini Helium`**（优先 `XHigh`） | `n=12` 配对 | **`7/12`**（含快照） | **`43.58`** | **`48.00 / 37.40`** | `6~7s` | **唯一稳定打穿三幕与真结局** |
+| **`Gemini Helium`**（优先 `XHigh`） | `n=12` 配对 | **`7/12`**（含快照） | **`43.58`** | **`48.00 / 37.40`** | `6~7s` | 本组配对中唯一录得真结局的配置 |
 | `Qwen4-35B-A3B-Q8_0` R1 (`think=off`) | `12/16` 有效 | `0/12` | `11.00` | `10.71 / 11.40` | `4.54s` | `70.9%` 盲从 `评分=`，一幕乱交 22 次符卡 |
 | `Qwen4-35B-A3B-Q8_0` R2 (`high` + MTP) | `6/6` 完整配对 | `0/6` | `12.17` | `11.33 / 13.00` | `39.34s` | **0 乱交符卡、0 误删牌、三月精 4W/2L**，但死于教条拒交符卡与双精英路线短视 |
 
@@ -60,7 +81,7 @@ flowchart LR
 | 层级 | 目标 | 推荐方案 | 成本与速度 |
 | :--- | :--- | :--- | :--- |
 | **Tier 1 · 大规模回归 & 基础平衡** | 几百局筛崩坏牌、查空引用、测初始曲线 | 本地隔离多开 + 规则/`Masked PPO` | **0 云端费用**，分钟级百局 |
-| **Tier 2 · 上限验证 & 真结局实玩** | 验证高难构筑上限、机制联动与路线手感 | 强推理 + **连续整局记忆**前沿 Agent | 稳定打穿 Act 3 & TrueEnd |
+| **Tier 2 · 上限验证 & 真结局实玩** | 验证高难构筑上限、机制联动与路线手感 | 强推理 + **连续整局记忆**前沿 Agent | 按模组单列终战与 TrueEnd |
 | **Tier 3 · 开源 LLM 混合降本** | 让云端开源大模型参与测 Mod 又不暴毙 | **LLM 只做宏观选路/抓牌/商店/事件** + 战斗交给规则/PPO | 比全接管快 **10×**、省 **90%** 额度 |
 
 ---
@@ -115,17 +136,18 @@ lbol-mod-ai-bench/
 │   ├── desk_replay.py                # 确定性断点快进重放器
 │   ├── host_snapshot.py              # 存档 + Profile + 注册表 SHA-256 校验
 │   ├── openai_swarm_driver.py        # 通用 OpenAI 兼容多并发驱动（思考/重试/熔断）
+│   ├── astra_report.py               # 复算 L7 九精英逐局成绩与败局分布
 │   ├── audit_runs.py                 # 胜率/均层/死因/行动级符卡与删牌审计
 │   ├── balance_miner.py              # 单卡抓取率、胜率增量与幕间存活漏斗挖掘
 │   ├── rl_ppo/                       # 通用 Masked PPO 引擎（CPU / CUDA / Colab）
 │   └── cloud/                        # Colab GPU 一键服务端 + Jupyter Notebook
-├── data/benchmarks/                  # 脱敏后的 7 配置实测 JSON / CSV / 消融数据
+├── data/benchmarks/                  # 七配置实测与消融数据、L7 逐局和逐战 CSV
 ├── docs/
 │   ├── architecture.md               # 四层隔离架构详解
 │   ├── desk-protocol.md              # .ask / .answer 协议规范（Mod 作者接入指南）
 │   ├── workflow-playbook.md          # 三层测试工作流与 6 条踩坑实录
 │   ├── rl-and-gpu-workflow.md        # Masked PPO 与本地/云端 GPU 省钱流程
-│   └── benchmarks/                   # 完整对比报告、参数账本与 35B 复盘
+│   └── benchmarks/                   # L7 九精英、七配置对比、参数账本与 35B 复盘
 └── tests/test_suite.py               # 离线自检 + 隐私/零二进制门禁
 ```
 

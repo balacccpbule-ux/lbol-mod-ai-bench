@@ -144,6 +144,8 @@ def main() -> int:
     check_python_syntax()
     check_json_csv_notebook()
     check_unit_tests()
+    subprocess.run([sys.executable, str(REPO_ROOT / "tests" / "test_astra.py")], check=True)
+    print("ASTRA_L7_CHECKS_OK")
     check_rl_ppo()
     check_privacy_and_binaries()
     print("ALL_CHECKS_PASSED")
